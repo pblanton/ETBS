@@ -7,3 +7,7 @@ dist
 src/js/content/resources.generated.js
 src/js/content/chapters.generated.js
 src/Content/Videos
+src/Content/Applications/*
+
+#exceptions
+!src/Content/Applications/placeholder.txt
