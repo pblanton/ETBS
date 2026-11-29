@@ -1,0 +1,29 @@
+{
+  "name": "end-times-study",
+  "version": "0.0.1",
+  "description": "A self-contained, offline End Times Bible study that runs from a flash drive.",
+  "private": true,
+  "keywords": [
+    "bible-study"
+  ],
+  "license": "GPL-3.0-or-later",
+  "author": "Phillip H. Blanton",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "generate-resources": "node scripts/generate-resources.js",
+    "generate-chapters": "node scripts/generate-chapters.js",
+    "generate-content": "npm run generate-resources && npm run generate-chapters",
+    "prestart": "npm run generate-content",
+    "start": "webpack serve --open --config webpack.config.dev.js",
+    "prebuild": "npm run generate-content",
+    "build": "webpack --config webpack.config.prod.js"
+  },
+  "devDependencies": {
+    "copy-webpack-plugin": "^11.0.0",
+    "html-webpack-plugin": "^5.6.0",
+    "webpack": "^5.91.0",
+    "webpack-cli": "^5.1.4",
+    "webpack-dev-server": "^5.0.4",
+    "webpack-merge": "^5.10.0"
+  }
+}
