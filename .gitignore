@@ -4,6 +4,8 @@
 node_modules
 dist
 .cache
+.idea
+*.iml
 src/js/content/resources.generated.js
 src/js/content/chapters.generated.js
 src/Content/Videos
