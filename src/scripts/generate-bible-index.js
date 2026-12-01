@@ -6,20 +6,21 @@
 // hardcoded to one specific PDF's pagination.
 //
 // Unlike generate-resources.js/generate-chapters.js, this is NOT run
-// automatically before `npm start`/`npm run build` — parsing three full
+// automatically before `npm start`/`npm run build` — parsing four full
 // Bibles takes real time and these PDFs essentially never change. Run it
 // by hand (`npm run generate-bible-index`) after adding/replacing a Bible
 // PDF, and commit the result; js/content/bible-index.generated.js is
 // tracked in git, not ignored like the other *.generated.js files.
 //
-// Requires the `pdftotext` command (poppler-utils) on PATH — a one-time,
-// maintainer-only dependency for this script only; it is not needed to
-// build or run the app itself.
+// Requires the `pdftotext` and `pdftohtml` commands (poppler-utils) on
+// PATH — a one-time, maintainer-only dependency for this script only; it
+// is not needed to build or run the app itself.
 //
 // Each translation's PDF lays out book/chapter/verse markers differently
 // on the page, so each gets its own small parser below, tuned to what was
 // actually observed in that PDF's text layer.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
@@ -60,6 +61,19 @@ function setIfAbsent(verses, book, chapter, verse, page) {
   }
 }
 
+function decodeXmlEntities(value) {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function stripTags(value) {
+  return value.replace(/<[^>]*>/g, '');
+}
+
 function extractPages(filePath, layout) {
   const args = layout ? ['-layout', filePath, '-'] : [filePath, '-'];
   const text = execFileSync('pdftotext', args, { maxBuffer: 1024 * 1024 * 256 }).toString('utf8');
@@ -70,36 +84,39 @@ function extractPages(filePath, layout) {
   return pages;
 }
 
-// --- KJV / BSB -------------------------------------------------------
-// Both of these PDFs are built by the same Haiola/XeLaTeX pipeline and
-// share one layout. Every page's first line is a running header giving the
-// first and last verse references on that page, e.g. "Genesis 1:1    1
-// Genesis 1:30" or, for one-chapter books which omit the chapter number,
-// "Obadiah 1  695  Obadiah 21". That gives the page's book (and a starting
-// chapter) directly. Chapters can still change mid-page (several short
-// Psalms on one page), so a standalone number line in the body ("
-// 63") is tracked as a chapter-heading cue. Verse markers can fall mid-line
-// (line-wrapped prose, e.g. "...good.** 12 And the earth..."), so each body
-// line is scanned for every "<digits> <Capital>" occurrence, not just a
-// leading one. Footnotes at the foot of the page start with *, †, ‡ or § —
-// once one of those is seen the rest of the page is notes, not verse text.
-// `bookAliases` covers the rare spot where a PDF's own header spelling
-// doesn't match the canonical name used elsewhere (BSB's header says
-// "Song", not "Song of Solomon").
+function extractXml(filePath) {
+  // Deliberately not `-stdout`: pdftohtml interleaves its "Syntax
+  // Error"/"Syntax Warning" diagnostics (this PDF has many, from footnote
+  // cross-reference links poppler can't resolve — harmless, but noisy)
+  // straight into stdout in that mode, corrupting the XML. Writing to a
+  // real file keeps those on stderr where they belong.
+  const tmpFile = path.join(os.tmpdir(), `bible-index-${path.basename(filePath, '.pdf')}-${process.pid}.xml`);
+  try {
+    execFileSync('pdftohtml', ['-xml', '-i', filePath, tmpFile], { maxBuffer: 1024 * 1024 * 256, stdio: ['ignore', 'ignore', 'ignore'] });
+    return fs.readFileSync(tmpFile, 'utf8');
+  } finally {
+    if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+  }
+}
+
+// --- KJV ---------------------------------------------------------------
+// Built by the Haiola/XeLaTeX pipeline. Every page's first line is a running
+// header giving the first and last verse references on that page, e.g.
+// "Genesis 1:1    1    Genesis 1:30" or, for one-chapter books which omit
+// the chapter number, "Obadiah 1  695  Obadiah 21". That gives the page's
+// book (and a starting chapter) directly. Chapters can still change
+// mid-page (several short Psalms on one page), so a standalone number line
+// in the body ("                 63") is tracked as a chapter-heading cue.
+// Verse markers can fall mid-line (line-wrapped prose, e.g. "...good.**
+// 12 And the earth..."), so each body line is scanned for every "<digits>
+// <Capital>" occurrence, not just a leading one. Footnotes at the foot of
+// the page start with *, †, ‡ or § — once one of those is seen the rest of
+// the page is notes, not verse text.
 //
-// BSB (the single-column "paragraph layout" replacement, not the original
-// two-column file) is built by this same pipeline and was tried here too —
-// book/header detection works (66/66 books), but its verse count lands
-// around 28,100 of the ~31,100 the other translations index, for two
-// reasons specific to how BSB is typeset, neither of which the other three
-// PDFs do: (1) some verses that continue a sentence from the previous verse
-// deliberately start lowercase ("18 to preside over..."), which the
-// `[A-Z(¶“‘]` lookahead above doesn't catch; (2) genealogies render ages as
-// literal digits ("Adam lived 800 years"), which get picked up as bogus
-// verse numbers (harmless — they just add unreachable keys — but a sign the
-// heuristic isn't a great fit here). Good enough for the four verses this
-// app currently links to, but not yet at the same confidence as the other
-// three, so BSB isn't in the BIBLES list below. Revisit if/when it matters.
+// BSB is built by this same pipeline, but ISN'T parsed with this function —
+// see parseBsb() below for why. `bookAliases` exists for that function to
+// reuse this one's header-parsing regex; KJV's own header spelling needs no
+// aliasing.
 function parseHaiolaStyle(pages, bookAliases = {}) {
   const verses = {};
   const headerRe = /^(.+?) (?:(\d+):)?\d+ {2,}\d+ {2,}\S.*$/;
@@ -200,28 +217,136 @@ function parseNkjv(pages) {
   return verses;
 }
 
+// --- BSB -----------------------------------------------------------
+// Also Haiola/XeLaTeX-built, but NOT parsed with parseHaiolaStyle() above:
+// BSB sometimes starts a verse with a lowercase word when it continues a
+// sentence from the previous verse ("18 to preside over the day..."), and
+// renders genealogical ages as literal digits ("Adam lived 800 years") —
+// both of which defeat a "digit followed by a capital letter" heuristic
+// (it misses the first, and mistakes the second for a verse number).
+//
+// The fix is to not use the plain-text heuristic at all for this one.
+// `pdftohtml -xml` exposes each run of text with its actual font, and this
+// PDF renders verse numbers in a font no body text ever uses — 13pt, color
+// #000080 — regardless of what case the verse's text starts with. A
+// genealogy's "800" is just part of the surrounding 18pt black body-text
+// run, not its own element, so it can never be mistaken for a verse marker
+// this way. Chapter-heading numbers get their own even-more-distinct font
+// (27pt bold), and the page's header text is 12pt in a third color
+// (#0000ff) — so all three roles are told apart by font alone, not by
+// guessing from surrounding punctuation. (Verified by hand against several
+// pages before relying on it — see the PR/commit this came from.)
+function parseBsb(xmlText, bookAliases = {}) {
+  const verses = {};
+  const headerRe = /^(.+?) (?:(\d+):)?\d+ +\d+ +(.+?) (?:(\d+):)?\d+$/;
+  const pageRe = /<page number="(\d+)"[^>]*>([\s\S]*?)<\/page>/g;
+  const fontRe = /<fontspec id="(\d+)" size="(\d+)"[^>]*color="(#[0-9a-fA-F]{6})"/g;
+  const textRe = /<text[^>]*\sfont="(\d+)"[^>]*>([\s\S]*?)<\/text>/g;
+
+  // pdftohtml only declares each <fontspec> once for the whole document
+  // (on the first page that uses it) when converting all pages in a single
+  // run — not per page — so the id→{size,color} table has to be built
+  // globally, not rebuilt from each page's own (usually empty) block.
+  const fonts = {};
+  let fontMatch;
+  while ((fontMatch = fontRe.exec(xmlText))) {
+    fonts[fontMatch[1]] = { size: Number(fontMatch[2]), color: fontMatch[3].toLowerCase() };
+  }
+
+  let pageMatch;
+  while ((pageMatch = pageRe.exec(xmlText))) {
+    const pageNum = Number(pageMatch[1]);
+    const block = pageMatch[2];
+
+    let currentBook = null;
+    let currentChapter = null;
+    const headerParts = [];
+    let headerDone = false;
+
+    textRe.lastIndex = 0;
+    let textMatch;
+    while ((textMatch = textRe.exec(block))) {
+      const font = fonts[textMatch[1]] || {};
+      const raw = stripTags(decodeXmlEntities(textMatch[2])).trim();
+      if (raw === '') continue;
+
+      if (!headerDone && font.size === 12 && font.color === '#0000ff') {
+        headerParts.push(raw);
+        continue;
+      }
+      if (!headerDone) {
+        headerDone = true;
+        const headerMatch = headerParts.join(' ').match(headerRe);
+        if (headerMatch) {
+          const rawBook = headerMatch[1].trim();
+          currentBook = bookAliases[rawBook] || rawBook;
+          currentChapter = headerMatch[2] ? Number(headerMatch[2]) : 1;
+        }
+      }
+      if (!currentBook) continue; // front matter before Genesis 1
+
+      const isBareNumber = /^\d{1,3}$/.test(raw);
+      if (isBareNumber && font.size >= 20) {
+        currentChapter = Number(raw); // chapter-heading font
+        continue;
+      }
+      if (isBareNumber && font.size === 13 && font.color === '#000080') {
+        setIfAbsent(verses, currentBook, currentChapter, Number(raw), pageNum);
+      }
+    }
+  }
+
+  return verses;
+}
+
 const BIBLES = [
   {
-    id: 'KJV', label: 'King James Version (KJV)', file: 'King James Version (KJV).pdf', layout: true, parse: (pages) => parseHaiolaStyle(pages),
+    id: 'KJV',
+    label: 'King James Version (KJV)',
+    file: 'King James Version (KJV).pdf',
+    run: (filePath) => {
+      const pages = extractPages(filePath, true);
+      return { verses: parseHaiolaStyle(pages), pageCount: pages.length };
+    },
   },
   {
-    id: 'NASB', label: 'New American Standard Bible (NASB)', file: 'New American Standard Bible (NASB).pdf', layout: true, parse: parseNasb,
+    id: 'NASB',
+    label: 'New American Standard Bible (NASB)',
+    file: 'New American Standard Bible (NASB).pdf',
+    run: (filePath) => {
+      const pages = extractPages(filePath, true);
+      return { verses: parseNasb(pages), pageCount: pages.length };
+    },
   },
   {
-    id: 'NKJV', label: 'New King James Version (NKJV)', file: 'New King James Version 1982 (NKJV).pdf', layout: false, parse: parseNkjv,
+    id: 'NKJV',
+    label: 'New King James Version (NKJV)',
+    file: 'New King James Version 1982 (NKJV).pdf',
+    run: (filePath) => {
+      const pages = extractPages(filePath, false);
+      return { verses: parseNkjv(pages), pageCount: pages.length };
+    },
   },
-  // BSB deliberately omitted — see the long comment above parseHaiolaStyle.
+  {
+    id: 'BSB',
+    label: 'Berean Standard Bible (BSB)',
+    file: 'Berean Standard Bible.pdf',
+    run: (filePath) => {
+      const xml = extractXml(filePath);
+      const pageCount = (xml.match(/<page number="/g) || []).length;
+      return { verses: parseBsb(xml, { Song: 'Song of Solomon' }), pageCount };
+    },
+  },
 ];
 
 const output = {};
 for (const bible of BIBLES) {
   const filePath = path.join(BIBLES_DIR, bible.file);
-  const pages = extractPages(filePath, bible.layout);
-  const verses = bible.parse(pages);
+  const { verses, pageCount } = bible.run(filePath);
   const bookCount = Object.keys(verses).length;
   const verseCount = Object.values(verses).reduce((bookSum, chapters) => bookSum + Object.values(chapters)
     .reduce((chapterSum, versesInChapter) => chapterSum + Object.keys(versesInChapter).length, 0), 0);
-  console.log(`generate-bible-index: ${bible.id}: ${pages.length} pages, ${bookCount} books, ${verseCount} verses indexed`);
+  console.log(`generate-bible-index: ${bible.id}: ${pageCount} pages, ${bookCount} books, ${verseCount} verses indexed`);
   if (bookCount !== 66) {
     console.warn(`generate-bible-index: ${bible.id}: expected 66 books, got ${bookCount} — check the parser`);
   }
