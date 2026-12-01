@@ -86,6 +86,20 @@ function extractPages(filePath, layout) {
 // `bookAliases` covers the rare spot where a PDF's own header spelling
 // doesn't match the canonical name used elsewhere (BSB's header says
 // "Song", not "Song of Solomon").
+//
+// BSB (the single-column "paragraph layout" replacement, not the original
+// two-column file) is built by this same pipeline and was tried here too —
+// book/header detection works (66/66 books), but its verse count lands
+// around 28,100 of the ~31,100 the other translations index, for two
+// reasons specific to how BSB is typeset, neither of which the other three
+// PDFs do: (1) some verses that continue a sentence from the previous verse
+// deliberately start lowercase ("18 to preside over..."), which the
+// `[A-Z(¶“‘]` lookahead above doesn't catch; (2) genealogies render ages as
+// literal digits ("Adam lived 800 years"), which get picked up as bogus
+// verse numbers (harmless — they just add unreachable keys — but a sign the
+// heuristic isn't a great fit here). Good enough for the four verses this
+// app currently links to, but not yet at the same confidence as the other
+// three, so BSB isn't in the BIBLES list below. Revisit if/when it matters.
 function parseHaiolaStyle(pages, bookAliases = {}) {
   const verses = {};
   const headerRe = /^(.+?) (?:(\d+):)?\d+ {2,}\d+ {2,}\S.*$/;
@@ -196,9 +210,7 @@ const BIBLES = [
   {
     id: 'NKJV', label: 'New King James Version (NKJV)', file: 'New King James Version 1982 (NKJV).pdf', layout: false, parse: parseNkjv,
   },
-  {
-    id: 'BSB', label: 'Berean Standard Bible (BSB)', file: 'Berean Standard Bible.pdf', layout: true, parse: (pages) => parseHaiolaStyle(pages, { Song: 'Song of Solomon' }),
-  },
+  // BSB deliberately omitted — see the long comment above parseHaiolaStyle.
 ];
 
 const output = {};
