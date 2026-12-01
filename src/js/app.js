@@ -1,16 +1,20 @@
+import { Offcanvas } from 'bootstrap';
 import chapterTree from './content/chapters.generated.js';
 import resources from './content/resources.generated.js';
+import bibleIndex from './content/bible-index.generated.js';
 
 const toc = document.getElementById('toc');
 const library = document.getElementById('library');
 const content = document.getElementById('content');
-const navToggle = document.getElementById('nav-toggle');
-const appBody = document.querySelector('.app-body');
+const sidebar = document.getElementById('sidebar');
 
+// Below the `lg` breakpoint the sidebar is a real Bootstrap Offcanvas (opened
+// via its own data-bs-toggle button), so navigating should dismiss it; at/
+// above `lg` it's a static column and Offcanvas.getInstance() is either null
+// (never opened) or a no-op .hide() — either way there's nothing to close.
 function closeMobileNav() {
-  if (window.innerWidth <= 768) {
-    appBody.classList.remove('nav-open');
-  }
+  const offcanvas = Offcanvas.getInstance(sidebar);
+  if (offcanvas) offcanvas.hide();
 }
 
 // --- Chapters (Content/Chapters/) ------------------------------------------
@@ -262,6 +266,49 @@ function renderResource(href, page) {
   setActiveLibraryLink(href);
 }
 
+// --- Bible translation picker --------------------------------------------
+// Lets a content link like <a href="#bible:Luke 17:22"> open the right page
+// of WHICHEVER translation the reader currently has selected, instead of a
+// page number hardcoded to one specific PDF's own pagination (every
+// translation paginates the same verse differently). bible-index.generated.js
+// (built by scripts/generate-bible-index.js from the PDFs under
+// Content/Bibles/) maps { book: { chapter: { verse: page } } } per
+// translation; this just resolves a reference against the selected one and
+// hands off to renderResource(), the same PDF-viewer path "lib:" links use.
+
+const BIBLE_HASH_PREFIX = 'bible:';
+const BIBLE_STORAGE_KEY = 'etbs-bible';
+const DEFAULT_BIBLE_ID = 'NASB';
+const bibleSelect = document.getElementById('bible-select');
+
+function getSelectedBibleId() {
+  const stored = localStorage.getItem(BIBLE_STORAGE_KEY);
+  return bibleIndex[stored] ? stored : DEFAULT_BIBLE_ID;
+}
+
+bibleSelect.value = getSelectedBibleId();
+bibleSelect.addEventListener('change', () => {
+  localStorage.setItem(BIBLE_STORAGE_KEY, bibleSelect.value);
+  // Re-run the router so a verse link already on screen jumps to the same
+  // verse in the newly-selected translation instead of just sitting there.
+  route();
+});
+
+// A reference is "<Book name> <chapter>:<verse>", e.g. "1 Corinthians 13:4"
+// — matching only the trailing "<digits>:<digits>" keeps this correct even
+// though some book names themselves start with a digit.
+const BIBLE_REF_RE = /^(.+?)\s+(\d+):(\d+)$/;
+
+function resolveBibleRef(rawRef) {
+  const match = decodeHash(rawRef).match(BIBLE_REF_RE);
+  if (!match) return null;
+  const [, book, chapter, verse] = match;
+  const bible = bibleIndex[getSelectedBibleId()];
+  const href = `Bibles/${encodeURIComponent(bible.file)}`;
+  const page = bible.verses[book] && bible.verses[book][chapter] && bible.verses[book][chapter][verse];
+  return { href, page: page || null };
+}
+
 // --- Router ------------------------------------------------------------
 
 function decodeHash(hash) {
@@ -284,16 +331,19 @@ function route() {
     const pageMatch = payload.match(PAGE_SUFFIX_RE);
     const href = pageMatch ? payload.slice(0, pageMatch.index) : payload;
     renderResource(href, pageMatch ? pageMatch[1] : null);
+  } else if (rawHash.startsWith(BIBLE_HASH_PREFIX)) {
+    const resolved = resolveBibleRef(rawHash.slice(BIBLE_HASH_PREFIX.length));
+    if (resolved) {
+      renderResource(resolved.href, resolved.page);
+    } else {
+      renderChapter(null);
+    }
   } else {
     renderChapter(decodeHash(rawHash));
   }
   content.scrollTop = 0;
   closeMobileNav();
 }
-
-navToggle.addEventListener('click', () => {
-  appBody.classList.toggle('nav-open');
-});
 
 window.addEventListener('hashchange', route);
 

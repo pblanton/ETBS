@@ -1,0 +1,192 @@
+// Compiled to css/style.css by scripts/generate-styles.js (sass). Do not
+// edit style.css by hand — it's a build artifact and isn't tracked in git.
+
+// --- Theme ------------------------------------------------------------
+// Override Bootstrap's defaults before importing it. A modern slate/indigo
+// palette: deep slate header, indigo accents for links/active states, a
+// light neutral content background.
+$primary:   #4f46e5; // indigo-600
+$dark:      #0f172a; // slate-900
+$body-bg:   #f8fafc; // slate-50
+$body-color: #1e293b; // slate-800
+$link-color: $primary;
+
+$offcanvas-horizontal-width: 280px;
+
+@import "bootstrap/scss/bootstrap";
+
+// --- App layout ---------------------------------------------------------
+
+// Sidebar is a Bootstrap Offcanvas below the `lg` breakpoint (slides in over
+// the content, with a backdrop) and a plain static column at/above it —
+// Bootstrap's own `.offcanvas-lg` handles that switch; this just gives it a
+// fixed width once it's no longer positioned by the offcanvas rules.
+.app-sidebar {
+  @include media-breakpoint-up(lg) {
+    width: $offcanvas-horizontal-width;
+    flex: 0 0 $offcanvas-horizontal-width;
+  }
+}
+
+// --- Table of contents / library lists -----------------------------------
+// Rendered by js/app.js as plain <ul>/<li>/<a>/<details>/<summary> trees, so
+// they're styled directly rather than as Bootstrap list-group markup.
+
+.toc,
+.library {
+  a,
+  summary {
+    display: block;
+    padding: 0.5rem 1rem;
+    color: $body-color;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  a:hover,
+  summary:hover {
+    background-color: rgba($primary, 0.08);
+  }
+
+  a.active,
+  summary.active {
+    background-color: rgba($primary, 0.12);
+    color: $primary;
+    font-weight: 600;
+  }
+
+  summary {
+    font-weight: 600;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    ul {
+      padding-left: 1rem;
+    }
+  }
+
+  .empty {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.9rem;
+    font-style: italic;
+  }
+}
+
+.library {
+  border-top: var(--bs-border-width) solid var(--bs-border-color);
+}
+
+// --- Main content pane -----------------------------------------------
+
+.content {
+  max-width: 50em;
+
+  h2:first-child {
+    margin-top: 0;
+  }
+
+  &.is-media {
+    max-width: none;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.media-header {
+  flex: 0 0 auto;
+  padding: 1rem 2rem 0.5rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.media-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 2rem 1.5rem;
+  display: flex;
+}
+
+.pdf-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+}
+
+.media-video,
+.media-image {
+  flex: 1 1 auto;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+// --- Print styles ---------------------------------------------------
+// Inlined to avoid an additional HTTP request.
+
+@media print {
+  .app-header,
+  .app-sidebar {
+    display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  a,
+  a:visited {
+    text-decoration: underline;
+  }
+
+  a[href]::after {
+    content: " (" attr(href) ")";
+  }
+
+  // Don't show link targets for fragment identifiers or javascript: links.
+  a[href^="#"]::after,
+  a[href^="javascript:"]::after {
+    content: "";
+  }
+
+  pre {
+    white-space: pre-wrap !important;
+  }
+
+  pre,
+  blockquote {
+    border: 1px solid #999;
+    page-break-inside: avoid;
+  }
+
+  tr,
+  img {
+    page-break-inside: avoid;
+  }
+
+  p,
+  h2,
+  h3 {
+    orphans: 3;
+    widows: 3;
+  }
+
+  h2,
+  h3 {
+    page-break-after: avoid;
+  }
+}

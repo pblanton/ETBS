@@ -2,6 +2,7 @@ const webpack = require('webpack');
 const { merge } = require('webpack-merge');
 const common = require('./webpack.common.js');
 const RegenerateContentPlugin = require('./scripts/regenerate-content-webpack-plugin.js');
+const RegenerateStylesPlugin = require('./scripts/regenerate-styles-webpack-plugin.js');
 
 module.exports = merge(common, {
   mode: 'development',
@@ -23,5 +24,6 @@ module.exports = merge(common, {
     // fresh content instead of just recompiling the same stale generated
     // files.
     new RegenerateContentPlugin(),
+    new RegenerateStylesPlugin(),
   ],
 });
