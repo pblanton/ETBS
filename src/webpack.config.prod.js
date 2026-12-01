@@ -6,6 +6,13 @@ const CopyPlugin = require('copy-webpack-plugin');
 
 module.exports = merge(common, {
   mode: 'production',
+  // This app ships on a flash drive and is loaded from disk, not a network
+  // — the Bible verse index baked into app.js pushes it past webpack's
+  // default (network-oriented) size budget, which isn't a real constraint
+  // here.
+  performance: {
+    hints: false,
+  },
   plugins: [
     new HtmlWebpackPlugin({
       template: './index.html',
@@ -14,7 +21,7 @@ module.exports = merge(common, {
     new CopyPlugin({
       patterns: [
         { from: 'img', to: 'img' },
-        { from: 'css', to: 'css' },
+        { from: 'css/style.css', to: 'css/style.css' },
         { from: 'js/vendor', to: 'js/vendor' },
         { from: 'icon.svg', to: 'icon.svg' },
         { from: 'favicon.ico', to: 'favicon.ico' },
