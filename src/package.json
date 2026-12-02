@@ -10,14 +10,15 @@
   "author": "Phillip H. Blanton",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
+    "fetch-content": "node scripts/fetch-content.js",
     "generate-resources": "node scripts/generate-resources.js",
     "generate-chapters": "node scripts/generate-chapters.js",
     "generate-content": "npm run generate-resources && npm run generate-chapters",
     "generate-styles": "node scripts/generate-styles.js",
     "generate-bible-index": "node scripts/generate-bible-index.js",
-    "prestart": "npm run generate-content && npm run generate-styles",
+    "prestart": "npm run fetch-content && npm run generate-content && npm run generate-styles",
     "start": "webpack serve --open --config webpack.config.dev.js",
-    "prebuild": "npm run generate-content && npm run generate-styles",
+    "prebuild": "npm run fetch-content && npm run generate-content && npm run generate-styles",
     "build": "webpack --config webpack.config.prod.js"
   },
   "devDependencies": {

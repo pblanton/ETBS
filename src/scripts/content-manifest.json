@@ -1,0 +1,58 @@
+{
+  "assets": [
+    {
+      "dest": "Videos/Daniel 9 and the Counterfeit Messiah EXPLAINER.mp4",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/daniel-9-and-the-counterfeit-messiah-explainer.mp4",
+      "sha256": "749decc3319fc1a7498ba0fcee0a968c06636400a89c17324345b4f60d47ed5d",
+      "size": 25780926
+    },
+    {
+      "dest": "Videos/End Times Government Conspiracies and Scripture.mp4",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/end-times-government-conspiracies-and-scripture.mp4",
+      "sha256": "bcc3e9d5c343a8f35f2900332f36f8680e62ef980379d5e7ffbaa109c6dae218",
+      "size": 491116475
+    },
+    {
+      "dest": "Videos/Gods Purpose for Israel Part 1 Romans 9.mp4",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/gods-purpose-for-israel-part-1-romans-9.mp4",
+      "sha256": "23b955dc57b8ebe452a5ff0e0f4360ebbe84c8cd1c2abdfa9020acb76b47d91e",
+      "size": 1343253565
+    },
+    {
+      "dest": "Videos/Gods Purpose for Israel Part 2 Romans 10-11.mp4",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/gods-purpose-for-israel-part-2-romans-10-11.mp4",
+      "sha256": "41f8f26e1ecd1776d26771d8dabb8579d922a4a5698fc29e0178003f55f0b002",
+      "size": 1483049280
+    },
+    {
+      "dest": "Videos/Is the End of Days Prophesied in the First Word of the Bible.mp4",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/is-the-end-of-days-prophesied-in-the-first-word-of-the-bible.mp4",
+      "sha256": "68691f8353d67e6c74426f9cc861336b816549a0548d5ee1c1be56cf94cab064",
+      "size": 164638963
+    },
+    {
+      "dest": "Videos/Live mathematical questions.mp4",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/live-mathematical-questions.mp4",
+      "sha256": "44de0d9cf8a9249a31de72066fd574e51803800ad14c91e7071ea55ee3cf8e28",
+      "size": 759679653
+    },
+    {
+      "dest": "Videos/Silence in Heaven for About Half an Hour 1 Word Says It All - Re.mp4",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/silence-in-heaven-for-about-half-an-hour-1-word-says-it-all-re.mp4",
+      "sha256": "7a0352981db19ae410020e9a5619f10d5a7c3639ccff145a5c1364a34d7625d8",
+      "size": 397856274
+    },
+    {
+      "dest": "Videos/New Math is showing tribulation begins on Dec 12. We fly first.mkv",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/new-math-is-showing-tribulation-begins-on-dec-12-we-fly-first.mkv",
+      "sha256": "e5ff71cb7c5b817dffda72979d3430e89ee4fd0e3ddc781633fb1db0e1c31a44",
+      "size": 413350702
+    },
+    {
+      "dest": "Videos/The final puzzle piece Simulcast.mkv",
+      "url": "https://github.com/pblanton/ETBS/releases/download/content-v1/the-final-puzzle-piece-simulcast.mkv",
+      "sha256": "0cab3f165becccedeb88fc73bd6df77fdd941fff47e23dd27eae615f8efdb6e3",
+      "size": 187391657
+    }
+  ]
+}

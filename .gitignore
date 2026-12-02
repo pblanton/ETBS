@@ -7,6 +7,7 @@ dist
 *.iml
 src/js/content/resources.generated.js
 src/js/content/chapters.generated.js
+src/css/style.css
 src/Content/Videos
 src/Content/Applications/*
 
