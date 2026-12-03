@@ -137,6 +137,7 @@ function renderChapter(id) {
     return;
   }
   content.innerHTML = node.type === 'group' ? node.mainHtml : node.html;
+  resolveContentUrls(content);
   activeChapterId = node.id;
   expandForNavigation(node.id);
   setActiveChapterHighlight(node.id);
@@ -220,6 +221,27 @@ function resolveContentHref(href) {
   return `${__CONTENT_BASE__}/${href}`;
 }
 
+// Hand-authored Chapters/ HTML is injected straight into this page (unlike
+// a "lib:" resource, which gets its own iframe with its own base URL), so a
+// plain <img src="Images/foo.jpg"> in that HTML would resolve against this
+// page's own location, not Content/ — and wrong in a different way in dev
+// vs. prod, same as any other content path. Authors write image/video/audio
+// src attributes relative to Content/ itself, the same convention "lib:"
+// hrefs already use (e.g. src="Images/foo.jpg"), and this rewrites them
+// through resolveContentHref() right after the HTML lands in the DOM.
+// Anything that already looks absolute (http(s):, data:, a leading "/") is
+// left alone.
+const ABSOLUTE_URL_RE = /^(?:[a-z][a-z0-9+.-]*:|\/)/i;
+
+function resolveContentUrls(root) {
+  root.querySelectorAll('img[src], video[src], source[src], audio[src]').forEach((el) => {
+    const src = el.getAttribute('src');
+    if (src && !ABSOLUTE_URL_RE.test(src)) {
+      el.setAttribute('src', resolveContentHref(src));
+    }
+  });
+}
+
 function mediaBody(node, page) {
   const title = escapeHtml(node.title);
   let src = resolveContentHref(node.href);
@@ -294,18 +316,37 @@ bibleSelect.addEventListener('change', () => {
   route();
 });
 
-// A reference is "<Book name> <chapter>:<verse>", e.g. "1 Corinthians 13:4"
-// — matching only the trailing "<digits>:<digits>" keeps this correct even
-// though some book names themselves start with a digit.
-const BIBLE_REF_RE = /^(.+?)\s+(\d+):(\d+)$/;
+// A reference is "<Book name> <chapter>[:<verse>][<range>]":
+//   #bible:Matthew 24          -> Matthew, chapter 24, verse 1 (a chapter
+//                                 reference with no verse opens at its start)
+//   #bible:Genesis 3:15        -> Genesis, chapter 3, verse 15
+//   #bible:Luke 17-22          -> a chapter RANGE opens at the first one:
+//                                 Luke, chapter 17, verse 1
+//   #bible:Revelation 13:16-18 -> a verse range opens at the first verse:
+//                                 Revelation, chapter 13, verse 16
+// The "-" in a range can be a plain hyphen or a dash your editor
+// autocorrected it to (en dash "–", em dash "—") — all three are accepted,
+// and whatever's on the far side of it is read but never actually used,
+// since every range just opens at its own first reference. Matching only
+// the trailing "<digits>[:<digits>]" keeps this correct even though some
+// book names themselves start with a digit (e.g. "1 Corinthians").
+const BIBLE_REF_RE = /^(.+?)\s+(\d+)(?::(\d+))?(?:\s*[-–—]\s*.*)?$/;
+
+// Content authors can write the common singular form for a single psalm
+// ("Psalm 22"); the index itself is keyed by the book's own name ("Psalms").
+const BIBLE_BOOK_ALIASES = {
+  Psalm: 'Psalms',
+};
 
 function resolveBibleRef(rawRef) {
   const match = decodeHash(rawRef).match(BIBLE_REF_RE);
   if (!match) return null;
-  const [, book, chapter, verse] = match;
+  const [, rawBook, chapter, verse] = match;
+  const book = BIBLE_BOOK_ALIASES[rawBook] || rawBook;
   const bible = bibleIndex[getSelectedBibleId()];
   const href = `Bibles/${encodeURIComponent(bible.file)}`;
-  const page = bible.verses[book] && bible.verses[book][chapter] && bible.verses[book][chapter][verse];
+  const targetVerse = verse || '1';
+  const page = bible.verses[book] && bible.verses[book][chapter] && bible.verses[book][chapter][targetVerse];
   return { href, page: page || null };
 }
 

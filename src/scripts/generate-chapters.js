@@ -15,6 +15,13 @@
 // Each page/group gets a stable id = its path from Chapters/, joined with
 // "/", extension stripped (e.g. "Study 1/Chapter 1"). That id is exactly
 // what content authors type in cross-links: <a href="#Study 1/Chapter 1">.
+//
+// This HTML gets injected straight into the app's own page, not loaded in
+// its own document, so a plain filesystem-relative <img src="../../Images/
+// foo.jpg"> won't resolve correctly. Image/video/audio src attributes are
+// instead written relative to Content/ itself — e.g.
+// <img src="Images/foo.jpg"> for Content/Images/foo.jpg — and js/app.js
+// rewrites them to the right URL (dev or prod) after the HTML is inserted.
 const fs = require('fs');
 const path = require('path');
 

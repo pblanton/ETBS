@@ -91,11 +91,44 @@ $offcanvas-horizontal-width: 280px;
     margin-top: 0;
   }
 
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
   &.is-media {
     max-width: none;
     padding: 0 !important;
     display: flex;
     flex-direction: column;
+  }
+}
+
+// A quoted Bible passage set off from surrounding prose: a thin border,
+// a touch narrower than the body text around it, rounded corners, and a
+// very light blue fill. Wrap the excerpt (its source label and the verse
+// text) in <blockquote class="verse-excerpt">...</blockquote> in the
+// chapter's HTML to reuse this.
+.verse-excerpt {
+  max-width: 44em;
+  margin: 1.25rem auto;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid #bcd9f0;
+  border-radius: 0.5rem;
+  background-color: #eef6fc;
+
+  h3,
+  h4,
+  h5 {
+    margin-top: 0;
+    margin-bottom: 0.25rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: $primary;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
   }
 }
 
