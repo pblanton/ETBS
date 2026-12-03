@@ -1,0 +1,78 @@
+HOW TO MAKE A COPY OF THIS STUDY
+
+This folder is the entire study. To make a working copy on another
+flash drive or on your computer, copy everything in this folder,
+exactly as it is. There's nothing here to leave behind and nothing
+extra to add.
+
+This study is several gigabytes, mostly video, so the copy will take
+a while — plan for several minutes to an hour depending on how fast
+your drives are. Make sure the destination has enough free space
+first.
+
+A NOTE ON FLASH DRIVE FORMATTING
+If you're copying onto a brand new flash drive, format it as exFAT
+first if you can. exFAT works on Windows, Mac, and Linux, and —
+unlike the older FAT32 format — has no 4 GB-per-file size limit,
+which some of the videos in this study get close to. Avoid NTFS as
+the destination format; Macs can read it but can't write to it
+without extra software.
+
+----------------------------------------
+WINDOWS
+----------------------------------------
+1. Plug in the destination drive (or skip this if you're copying onto
+   your computer's own hard drive).
+2. Open File Explorer and find this drive.
+3. Click inside the window and press Ctrl+A to select everything.
+4. Press Ctrl+C to copy.
+5. Open the destination drive or folder in File Explorer and press
+   Ctrl+V to paste.
+6. Wait for the progress bar to finish before unplugging anything.
+7. To check it worked, double-click Start.bat (or index.html, if
+   that's not there) on the new copy.
+
+To format a flash drive as exFAT: right-click the drive in File
+Explorer -> Format... -> set File system to exFAT -> Start.
+
+----------------------------------------
+MacOS
+----------------------------------------
+1. Plug in the destination drive (or skip this if you're copying onto
+   your Mac's own drive).
+2. Open Finder and find this drive in the sidebar.
+3. Click inside the window and press Cmd+A to select everything.
+4. Press Cmd+C to copy.
+5. Open the destination drive or folder in Finder, click inside it,
+   and press Cmd+V to paste.
+6. Wait for Finder's copy progress window to finish, then eject the
+   drive properly (right-click it -> Eject) before unplugging it.
+7. To check it worked, open Start.command (or index.html, if that's
+   not there) on the new copy. The first time, macOS may warn that
+   it's from an "unidentified developer" — right-click it -> Open ->
+   Open to get past that warning once; after that, double-clicking
+   works normally.
+
+To format a flash drive as exFAT: open Disk Utility -> select the
+drive -> Erase -> set Format to exFAT -> Erase.
+
+----------------------------------------
+LINUX
+----------------------------------------
+You know the drill — drag-and-drop in your file manager works fine,
+or from a terminal, from inside this folder:
+
+    rsync -av --progress ./ /path/to/destination/
+
+If the destination filesystem doesn't preserve the executable bit
+(common on exFAT/FAT32) and there's a Start.sh here, re-set it
+afterward:
+
+    chmod +x /path/to/destination/Start.sh
+
+----------------------------------------
+IF SOMETHING DOESN'T WORK
+----------------------------------------
+Make sure you copied everything in this folder, not just some of the
+files in it — they all work together, and leaving even one piece
+behind is the most common reason a copy doesn't run.

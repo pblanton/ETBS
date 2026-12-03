@@ -26,6 +26,7 @@ module.exports = merge(common, {
         { from: 'robots.txt', to: 'robots.txt' },
         { from: 'img/Star.png', to: 'Star.png' },
         { from: 'site.webmanifest', to: 'site.webmanifest' },
+        { from: 'duplicate_me.txt', to: 'duplicate_me.txt' },
       ],
     }),
     // dist/index.html is served one directory deeper than Content/, which
